@@ -585,7 +585,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=82;
+const BUILD=83;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1575,7 +1575,7 @@ function drawBoard(){
     $('lbList').innerHTML=world.rows?(world.rows.length?world.rows.map(row).join(''):'<p class="ol2">No scores yet. Be the first!</p>')
       :world.err?'<p class="ol2">Can\'t reach the world board</p>':'<p class="ol2">Loading…</p>';
     fit1($('board'));
-    if(!world.busy&&Date.now()-world.at>60000){world.busy=true;fbTop().then(r=>{world={rows:r,at:Date.now(),err:false,busy:false}},()=>{world={rows:world.rows,at:Date.now()-45000,err:true,busy:false}}).then(()=>{if(!$('board').hidden)drawBoard()})}
+    if(!world.busy&&Date.now()-world.at>LB_TTL){world.busy=true;fbTop().then(r=>{world={rows:r,at:Date.now(),err:false,busy:false};try{localStorage.setItem('cornlb',JSON.stringify({rows:r,at:world.at,uid:fbA&&fbA.uid}))}catch(e){}},()=>{world={rows:world.rows,at:Date.now()-LB_TTL+15000,err:true,busy:false}}).then(()=>{if(!$('board').hidden)drawBoard()})}
     return}
   $('lbList').innerHTML=S.top.length?S.top.map((e,i)=>`<div class="lr ${e===lastEntry?'me':''}"><div class="rk ol2">${i+1}</div><div class="who ol2">${esc(e.nm||'Player')}<small>${e.n?e.n+' cobs · '+I.fire+e.st+(e.d?' · '+esc(e.d):''):'earlier best'}</small></div><div class="sc ol">${fmt(+e.s||0)}</div></div>`).join('')
     :'<p class="ol2">No scores yet. Play a run!</p>';
@@ -1591,6 +1591,12 @@ const FB={key:'AIzaSyDbTvl_b_ilqERV6Bwv1eQVGOz54q2KD3M',pid:'corn-rush-9ae03'};
 const FBDOC=`https://firestore.googleapis.com/v1/projects/${FB.pid}/databases/(default)/documents`;
 let lbTab='world',world={rows:null,at:0,err:false,busy:false},fbA=null;
 try{fbA=JSON.parse(localStorage.getItem('cornfb'))}catch(e){}
+// The world board is kept on the phone for a few minutes, so opening it again (or reloading) costs no downloads.
+const LB_TTL=300000;
+try{const c=JSON.parse(localStorage.getItem('cornlb'));if(c&&Array.isArray(c.rows)&&fbA&&c.uid===fbA.uid&&c.at<=Date.now())world={rows:c.rows,at:c.at,err:false,busy:false}}catch(e){}
+const lbStale=()=>{world.at=0;try{localStorage.removeItem('cornlb')}catch(e){}};
+// Would my score change what the board shows? Only then is a fresh copy needed.
+const lbTouches=sc=>!world.rows||world.rows.length<50||world.rows.some(r=>r.me)||sc>=world.rows[world.rows.length-1].s;
 const fbJ=(url,body,tok,method)=>fetch(url,{method:method||'POST',headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:JSON.stringify(body)}).then(r=>r.ok?r.json():Promise.reject(r.status));
 function fbAuth(){
   if(fbA&&fbA.it&&fbA.exp>Date.now()+60000)return Promise.resolve(fbA);
@@ -1603,7 +1609,7 @@ function fbSubmit(sc,cobs,st){
   if(S.fb&&S.fb.s>=sc&&S.fb.nm===nm)return; // nothing new to send
   const best=S.fb&&S.fb.s>sc?S.fb:{s:sc,n:cobs,st};
   fbAuth().then(a=>fbJ(`${FBDOC}/scores/${a.uid}`,{fields:{nm:{stringValue:nm},s:{integerValue:String(best.s)},n:{integerValue:String(best.n)},st:{integerValue:String(best.st)},t:{integerValue:String(Date.now())}}},a.it,'PATCH'))
-    .then(()=>{S.fb={nm,s:best.s,n:best.n,st:best.st};save();world.at=0}).catch(()=>{});
+    .then(()=>{S.fb={nm,s:best.s,n:best.n,st:best.st};save();if(lbTouches(best.s))lbStale()}).catch(()=>{});
 }
 // Scores made before the world board existed: send this player's saved best once, next time they open the game.
 function fbBackfill(){
@@ -2215,7 +2221,7 @@ const mask=em=>{const [u,d]=String(em||'').split('@');return d?u.slice(0,2)+'***
 let signBusy=false;
 function fbGoogle(tok){
   if(signBusy||!tok)return Promise.resolve();signBusy=true;drawSet();
-  const done=(em,msg)=>{logEv('login',{method:'google'});S.acct={em:mask(em)};csLast='';save();csPush(true);world.at=0;toast(I.ok+' '+msg)};
+  const done=(em,msg)=>{logEv('login',{method:'google'});S.acct={em:mask(em)};csLast='';save();csPush(true);lbStale();toast(I.ok+' '+msg)};
   return fbAuth().then(a=>fbIdp(tok,a.it).then(r=>{fbKeep(r);done(r.email,'Signed in. Progress is saved to your Google account')},
     ()=>fbIdp(tok).then(r=>{const acc=fbKeep(r);
       return csGet(acc).then(cl=>{
@@ -2236,7 +2242,7 @@ function gsi(){
 function wipe(){
   ask('Delete everything?','Your score on the world board, your saved progress and your account are removed for good.','DELETE','CANCEL',()=>{
     toast('Deleting…');
-    const local=()=>{try{localStorage.removeItem('cornhub');localStorage.removeItem('cornfb')}catch(e){}location.reload()};
+    const local=()=>{try{localStorage.removeItem('cornhub');localStorage.removeItem('cornfb');localStorage.removeItem('cornlb')}catch(e){}location.reload()};
     if(!fbA)return local(); // never went online: nothing stored anywhere else
     const del=(a,c)=>fetch(`${FBDOC}/${c}/${a.uid}`,{method:'DELETE',headers:{Authorization:'Bearer '+a.it}}).then(r=>r.ok||r.status===404?1:Promise.reject(r.status));
     fbAuth().then(a=>Promise.all([del(a,'scores'),del(a,'saves')]).then(()=>fbJ('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:a.it}))).then(local,()=>{toast('Couldn\'t delete right now. Check your connection and try again')})})}
