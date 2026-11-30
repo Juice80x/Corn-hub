@@ -314,6 +314,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .lb{display:grid;gap:7px;overflow:auto;align-content:start;padding:2px 2px 8px}
 .lr{display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:8px;background:rgba(0,0,0,.25);border:3px solid var(--ol);border-radius:14px;padding:5px 12px 7px 8px;text-align:left}
 .lr.me{background:rgba(255,225,77,.32);border-color:#ffe14d}
+.lr.mine{position:sticky;bottom:-8px;box-shadow:0 0 0 3px rgba(10,60,72,.9);background:#8a7a1c;grid-template-columns:auto 1fr auto}.lr.mine .rk{font-size:17px;color:#ffe14d;min-width:38px;padding:0 2px}
 .lr .rk{font-size:22px;text-align:center}.lr:nth-child(1) .rk{color:#ffd83a}.lr:nth-child(2) .rk{color:#e4e8f0}.lr:nth-child(3) .rk{color:#f0a868}
 .lr .who{font-size:18px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px;margin:-3px}.lr .who small{display:block;font-size:13px;opacity:.9}
 .lr .sc{font-size:26px}
@@ -585,7 +586,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=83;
+const BUILD=84;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1572,7 +1573,11 @@ function drawBoard(){
   $('lbWorld').classList.toggle('on',lbTab==='world');$('lbLocal').classList.toggle('on',lbTab==='local');
   if(lbTab==='world'){
     const row=(e,i)=>`<div class="lr ${e.me?'me':''}"><div class="rk ol2">${i+1}</div><div class="who ol2">${esc(e.nm||'Player')}<small>${e.n} cobs · ${I.fire}${e.st}</small></div><div class="sc ol">${fmt(e.s)}</div></div>`;
-    $('lbList').innerHTML=world.rows?(world.rows.length?world.rows.map(row).join(''):'<p class="ol2">No scores yet. Be the first!</p>')
+    // Outside the top 100: a pinned row shows where I stand among all players.
+    const fbS=S.fb&&S.fb.s,rkOk=myRank&&myRank.s===fbS,rkTxt=rkOk?'#'+(myRank.n<10000?fmt(myRank.n):kfmt(myRank.n)):'…';
+    const mine=world.rows&&fbS&&!world.rows.some(r=>r.me)?`<div class="lr me mine"><div class="rk ol2">${rkTxt}</div><div class="who ol2">${esc(S.fb.nm||S.name||'Player')}<small>Your place · ${S.fb.n} cobs · ${I.fire}${S.fb.st}</small></div><div class="sc ol">${fmt(fbS)}</div></div>`:'';
+    if(mine)fbRank();
+    $('lbList').innerHTML=world.rows?(world.rows.length?world.rows.map(row).join('')+mine:'<p class="ol2">No scores yet. Be the first!</p>')
       :world.err?'<p class="ol2">Can\'t reach the world board</p>':'<p class="ol2">Loading…</p>';
     fit1($('board'));
     if(!world.busy&&Date.now()-world.at>LB_TTL){world.busy=true;fbTop().then(r=>{world={rows:r,at:Date.now(),err:false,busy:false};try{localStorage.setItem('cornlb',JSON.stringify({rows:r,at:world.at,uid:fbA&&fbA.uid}))}catch(e){}},()=>{world={rows:world.rows,at:Date.now()-LB_TTL+15000,err:true,busy:false}}).then(()=>{if(!$('board').hidden)drawBoard()})}
@@ -1594,9 +1599,18 @@ try{fbA=JSON.parse(localStorage.getItem('cornfb'))}catch(e){}
 // The world board is kept on the phone for a few minutes, so opening it again (or reloading) costs no downloads.
 const LB_TTL=300000;
 try{const c=JSON.parse(localStorage.getItem('cornlb'));if(c&&Array.isArray(c.rows)&&fbA&&c.uid===fbA.uid&&c.at<=Date.now())world={rows:c.rows,at:c.at,err:false,busy:false}}catch(e){}
+let myRank=null;try{const c=JSON.parse(localStorage.getItem('cornrk'));if(c&&fbA&&c.uid===fbA.uid)myRank=c}catch(e){}
+let rankBusy=false;
+function fbRank(){
+  const sc=S.fb&&S.fb.s;if(!sc||rankBusy||(myRank&&myRank.s===sc&&Date.now()-myRank.at<LB_TTL&&myRank.at<=Date.now()))return;
+  rankBusy=true;
+  fbAuth().then(a=>fbJ(FBDOC+':runAggregationQuery',{structuredAggregationQuery:{aggregations:[{alias:'c',count:{}}],structuredQuery:{from:[{collectionId:'scores'}],where:{fieldFilter:{field:{fieldPath:'s'},op:'GREATER_THAN',value:{integerValue:String(sc)}}}}}},a.it)
+    .then(r=>{const v=r&&r[0]&&r[0].result&&r[0].result.aggregateFields&&r[0].result.aggregateFields.c;const n=v?+(v.integerValue||0):NaN;if(!(n>=0))throw 0;
+      myRank={s:sc,n:n+1,at:Date.now(),uid:a.uid};try{localStorage.setItem('cornrk',JSON.stringify(myRank))}catch(e){}}))
+    .catch(()=>{}).then(()=>{rankBusy=false;if(!$('board').hidden&&lbTab==='world')drawBoard()})}
 const lbStale=()=>{world.at=0;try{localStorage.removeItem('cornlb')}catch(e){}};
 // Would my score change what the board shows? Only then is a fresh copy needed.
-const lbTouches=sc=>!world.rows||world.rows.length<50||world.rows.some(r=>r.me)||sc>=world.rows[world.rows.length-1].s;
+const lbTouches=sc=>!world.rows||world.rows.length<100||world.rows.some(r=>r.me)||sc>=world.rows[world.rows.length-1].s;
 const fbJ=(url,body,tok,method)=>fetch(url,{method:method||'POST',headers:Object.assign({'Content-Type':'application/json'},tok?{Authorization:'Bearer '+tok}:{}),body:JSON.stringify(body)}).then(r=>r.ok?r.json():Promise.reject(r.status));
 function fbAuth(){
   if(fbA&&fbA.it&&fbA.exp>Date.now()+60000)return Promise.resolve(fbA);
@@ -1618,10 +1632,10 @@ function fbBackfill(){
 }
 setTimeout(fbBackfill,2500);
 function fbTop(){
-  return fbAuth().then(a=>fbJ(FBDOC+':runQuery',{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:150}},a.it)
+  return fbAuth().then(a=>fbJ(FBDOC+':runQuery',{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:200}},a.it)
     .then(r=>r.filter(x=>x.document).map(x=>{const f=x.document.fields||{},nv=k=>+((f[k]||{}).integerValue||0);return {nm:safeName(String((f.nm||{}).stringValue||'Player').slice(0,12)),s:nv('s'),n:nv('n'),st:nv('st'),me:x.document.name.endsWith('/'+a.uid)}})))
     // One row per name: the list is already highest-first, so keep the first of each name. A copy that is mine keeps the highlight.
-    .then(rows=>{const seen={},out=[];for(const r of rows){const k=r.nm.trim().toLowerCase(),h=seen[k];if(h){if(r.me)h.me=true}else out.push(seen[k]=r)}return out.slice(0,50)});
+    .then(rows=>{const seen={},out=[];for(const r of rows){const k=r.nm.trim().toLowerCase(),h=seen[k];if(h){if(r.me)h.me=true}else out.push(seen[k]=r)}return out.slice(0,100)});
 }
 
 /* ---------- shop ---------- */
@@ -2242,7 +2256,7 @@ function gsi(){
 function wipe(){
   ask('Delete everything?','Your score on the world board, your saved progress and your account are removed for good.','DELETE','CANCEL',()=>{
     toast('Deleting…');
-    const local=()=>{try{localStorage.removeItem('cornhub');localStorage.removeItem('cornfb');localStorage.removeItem('cornlb')}catch(e){}location.reload()};
+    const local=()=>{try{localStorage.removeItem('cornhub');localStorage.removeItem('cornfb');localStorage.removeItem('cornlb');localStorage.removeItem('cornrk')}catch(e){}location.reload()};
     if(!fbA)return local(); // never went online: nothing stored anywhere else
     const del=(a,c)=>fetch(`${FBDOC}/${c}/${a.uid}`,{method:'DELETE',headers:{Authorization:'Bearer '+a.it}}).then(r=>r.ok||r.status===404?1:Promise.reject(r.status));
     fbAuth().then(a=>Promise.all([del(a,'scores'),del(a,'saves')]).then(()=>fbJ('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:a.it}))).then(local,()=>{toast('Couldn\'t delete right now. Check your connection and try again')})})}
