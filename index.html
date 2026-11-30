@@ -585,7 +585,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=80;
+const BUILD=81;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -2131,7 +2131,7 @@ if(/\.github\.io$/.test(location.hostname)){
 }
 /* ---------- v80: names, ads fallback, pause, settings, accounts and cloud save ---------- */
 const GCID='';            // Google sign-in web client ID (from Firebase > Authentication > Google). Empty = button hidden.
-const GA_ID=self.__gaId||''; // Firebase/Google Analytics measurement ID (G-XXXXXXXXXX). Empty = nothing is sent.
+const GA_ID=self.__gaId||'G-28KMGV22LN'; // Firebase/Google Analytics measurement ID (G-XXXXXXXXXX). Empty = nothing is sent.
 // Anonymous play events only: no names, emails or scores tied to a person. Ad tracking is switched off.
 function logEv(name,p){try{
   if(!GA_ID||cheat)return;
