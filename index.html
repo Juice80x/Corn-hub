@@ -263,6 +263,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .dvl{display:grid;gap:7px;margin:8px 0 10px;text-align:left}
 .dvr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:15px;background:rgba(0,0,0,.22);border-radius:12px;padding:5px 6px 5px 12px}
 .dvr .tab{width:74px;height:38px;font-size:15px}
+#settings .dvr{margin-top:7px;min-height:48px}#settings .dvr .tab{width:auto;min-width:74px;padding:0 12px}#settings .dvr small{display:block;font-size:12px;opacity:.85}#gBtn{display:flex;justify-content:center;margin-top:8px;min-height:0}
+#app.paused #deck{visibility:hidden}#setBtn svg{width:22px;height:22px;display:block}
 .dvr select{font:inherit;font-size:15px;height:38px;border:4px solid var(--ol);border-radius:12px;background:#fff8e0;color:#173a19;padding:0 6px;max-width:150px}
 .dvb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .dvb .tab{font-size:min(12px,3.1vw);height:42px}
@@ -352,7 +354,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       <div class="row hl"><div class="pill ol2" id="walletHome"></div><div class="pill ol2" id="bestPill" aria-label="Best score" hidden></div></div>
       <div class="row hr">
         <button class="pill ol2" id="dayPill" style="padding-left:10px" aria-label="Daily streak calendar"></button>
-        <button class="pill ol2" id="helpBtn" aria-label="How to play" style="padding:3px 12px">?</button>
+        <button class="pill ol2" id="setBtn" aria-label="Settings" style="padding:5px 8px"><svg viewBox="0 0 24 24"><path d="M12 2l2 3 3.500-.6 1 3.400 3.300 1.400L20.500 12l1.300 2.800-3.300 1.400-1 3.400L14 19l-2 3-2-3-3.500.600-1-3.400-3.300-1.400L3.500 12 2.200 9.200l3.300-1.400 1-3.400L10 5z" fill="#fff" stroke="var(--ol)" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.200" fill="var(--ol)"/></svg></button>
+        <button class="pill ol2" id="helpBtn" aria-label="How to play" style="padding:3px 12px" hidden>?</button>
         <button class="pill ol2" id="muteBtn" aria-label="Sound on or off"></button>
       </div>
     </div>
@@ -496,6 +499,35 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
     </div>
   </div>
 
+  <div class="over" id="settings" hidden>
+    <div class="panel">
+      <button class="x" data-close="settings" aria-label="Close">✕</button>
+      <h2 class="ol">Settings</h2>
+      <div class="dvr ol2"><span>Sound</span><button class="tab ol2" id="st_snd"></button></div>
+      <div class="dvr ol2"><span>Vibration</span><button class="tab ol2" id="st_hap"></button></div>
+      <div class="dvr ol2"><span>How to play</span><button class="tab ol2" id="st_help">OPEN</button></div>
+      <div class="dvr ol2"><span>Account<small id="st_acct"></small></span><button class="tab ol2" id="st_sign" hidden>SIGN IN</button></div>
+      <div id="gBtn"></div>
+      <div class="dvr ol2" id="st_rateRow" hidden><span>Enjoying the game?</span><button class="tab ol2" id="st_rate">RATE</button></div>
+      <div class="dvr ol2"><span>Privacy policy</span><button class="tab ol2" id="st_priv">OPEN</button></div>
+      <div class="dvr ol2"><span>Delete my data</span><button class="tab ol2" id="st_del">DELETE</button></div>
+    </div>
+  </div>
+  <div class="over" id="pause" hidden style="z-index:8">
+    <div class="panel">
+      <h2 class="ol">Paused</h2>
+      <button class="go ol2" id="pzGo">RESUME</button>
+      <div class="btnrow" style="grid-template-columns:1fr"><button class="mbtn ol2" id="pzEnd">END RUN</button></div>
+    </div>
+  </div>
+  <div class="over" id="ask" hidden style="z-index:9">
+    <div class="panel">
+      <h2 class="ol" id="askH"></h2>
+      <p class="ol2" id="askP"></p>
+      <button class="go ol2" id="askYes" style="font-size:24px;padding:12px 18px;animation:none"></button>
+      <div class="btnrow" style="grid-template-columns:1fr"><button class="mbtn ol2" id="askNo"></button></div>
+    </div>
+  </div>
   <div class="over" id="cal" hidden>
     <div class="panel">
       <button class="x" data-close="cal" aria-label="Close">✕</button>
@@ -553,7 +585,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=79;
+const BUILD=80;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -695,7 +727,8 @@ if(!S.top.length&&S.best>0)S.top=[{nm:S.name||'Player',s:S.best,n:0,st:0,d:''}];
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let cheat=false,snap='';
 const DEV={unlock:true,coins:true,god:false,freeze:false,force:'',tut:false};
-const save=()=>{if(cheat)return;try{localStorage.setItem('cornhub',JSON.stringify(S))}catch(e){}};
+let csT=0,csLast='',csState='';
+const save=()=>{if(cheat)return;try{localStorage.setItem('cornhub',JSON.stringify(S))}catch(e){}clearTimeout(csT);csT=setTimeout(()=>csPush(),4000)};
 const OWN={bg:'bg',world:'bg',cob:'cob',husk:'husk'};
 const has=(cat,id)=>(cheat&&DEV.unlock)||S.own[OWN[cat]].includes(id);
 const kf=()=>cheat&&DEV.coins?'∞':fmt(S.k);
@@ -884,7 +917,7 @@ SFX.step=n=>{const f=LADDER[(Math.max(1,n)-1)%LADDER.length];tone(f,0,.16,'trian
 SFX.stab=m=>{(m>=3?[392,494,587,784,988]:[392,494,587,784]).forEach((f,i)=>{tone(f,i*.012,.42,'sawtooth',.035,0,1);tone(f,i*.012,.42,'triangle',.06)});tone(98,0,.4,'sine',.22,.7);noise(0,.25,6000,9000,1.5,.05,'highpass')};
 SFX.riser=()=>{noise(0,.55,500,7000,1.4,.16);tone(196,0,.55,'sawtooth',.05,4);[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,.5+i*.045,.3,'triangle',.08,0,1));tone(65,.5,.5,'sine',.28,.6)};
 SFX.miss=()=>{tone(147,0,.32,'sawtooth',.06,.5,1);tone(110,.04,.3,'triangle',.08,.5)};
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const buzz=ms=>{if(S.hap===false)return;try{if(self.CornNative&&CornNative.haptic)CornNative.haptic(ms);else navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 
 /* ---------- theme tune: an original country two-step, home screen only ---------- */
 const SEMI={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
@@ -961,7 +994,7 @@ function schedule(){
 }
 function updateMusic(){
   const home=$('home').classList.contains('on'),game=$('game').classList.contains('on');
-  const want=touched&&!S.mute&&!document.hidden&&(home||game),mode=home?'home':'game';
+  const want=touched&&!S.mute&&!document.hidden&&(home||game)&&$('adMock').hidden&&$('pause').hidden,mode=home?'home':'game';
   if(want&&(!mOn||mode!==mMode)){
     const c=A();if(!c)return;
     if(!mGain){mGain=c.createGain();mGain.gain.value=0;mGain.connect(master)}
@@ -1436,7 +1469,7 @@ function fit1(root){
 }
 const open=id=>{$(id).hidden=false;fit1($(id));tone(660,0,.08,'triangle',.08)};
 const close=id=>{$(id).hidden=true;if(id==='help'&&!S.seen){S.seen=true;save()}if(id==='help'&&!S.name)$('who').hidden=false};
-$('whoGo').onclick=()=>{S.name=($('whoIn').value||'').trim().slice(0,12)||'Player';save();$('who').hidden=true;tone(784,0,.12,'triangle')};
+$('whoGo').onclick=()=>{const nm=($('whoIn').value||'').trim().slice(0,12)||'Player';if(!okName(nm)){retrigger($('whoIn'),'shake');toast('Pick another name');tone(160,0,.2,'sawtooth',.1,.6);return}S.name=nm;save();$('who').hidden=true;tone(784,0,.12,'triangle')};
 
 /* ---------- dev mode: 10 quick taps on the home cob, then the password. A sandbox: the real save is restored on exit ---------- */
 const hash53=str=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
@@ -1485,7 +1518,7 @@ function daily(){
     const y=new Date();y.setDate(y.getDate()-1);
     S.day.streak=S.day.date===dstr(y)?S.day.streak+1:1;S.day.date=td;
     const bonus=dayRw(S.day.streak);S.k+=bonus;
-    setTimeout(()=>{toast(`${I.cal} Day ${S.day.streak} streak! +${bonus} ${KI}`);jingle([523,659,784,1047])},600);
+    setTimeout(()=>{toast(`${I.cal} Day ${S.day.streak} streak! +${bonus} ${KI}`);jingle([523,659,784,1047]);dayPop();logEv('daily_streak',{day:S.day.streak})},600);
   }
   if(S.mis.date!==td){
     let h=0;for(const ch of td)h=(h*31+ch.charCodeAt(0))%9973;
@@ -1548,8 +1581,8 @@ function drawBoard(){
     :'<p class="ol2">No scores yet. Play a run!</p>';
   fit1($('board'));
 }
-$('nameIn').oninput=e=>{S.name=e.target.value.slice(0,12);save()};
-$('nameIn').onchange=()=>{if(S.fb&&S.fb.s){S.fb.nm='';fbSubmit(S.fb.s,S.fb.n,S.fb.st)}};
+$('nameIn').oninput=e=>{const v=e.target.value.slice(0,12);if(!okName(v))return;S.name=v;save()};
+$('nameIn').onchange=()=>{if(!okName($('nameIn').value)){$('nameIn').value=S.name||'';toast('Pick another name');return}if(S.fb&&S.fb.s){S.fb.nm='';fbSubmit(S.fb.s,S.fb.n,S.fb.st)}};
 $('lbWorld').onclick=()=>{lbTab='world';drawBoard();$('lbList').scrollTop=0};$('lbLocal').onclick=()=>{lbTab='local';drawBoard();$('lbList').scrollTop=0};
 
 /* ---------- world leaderboard: Firebase over plain REST (no SDK). One document per player, best score only. ----------
@@ -1566,7 +1599,7 @@ function fbAuth(){
   return fbJ('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.key,{returnSecureToken:true}).then(r=>keep({uid:r.localId,rt:r.refreshToken,it:r.idToken,exp:Date.now()+r.expiresIn*1000}));
 }
 function fbSubmit(sc,cobs,st){
-  if(cheat||!(sc>0))return;const nm=(S.name||'Player').trim().slice(0,12)||'Player';
+  if(cheat||!(sc>0))return;const nm=safeName((S.name||'Player').trim().slice(0,12)||'Player');
   if(S.fb&&S.fb.s>=sc&&S.fb.nm===nm)return; // nothing new to send
   const best=S.fb&&S.fb.s>sc?S.fb:{s:sc,n:cobs,st};
   fbAuth().then(a=>fbJ(`${FBDOC}/scores/${a.uid}`,{fields:{nm:{stringValue:nm},s:{integerValue:String(best.s)},n:{integerValue:String(best.n)},st:{integerValue:String(best.st)},t:{integerValue:String(Date.now())}}},a.it,'PATCH'))
@@ -1580,7 +1613,7 @@ function fbBackfill(){
 setTimeout(fbBackfill,2500);
 function fbTop(){
   return fbAuth().then(a=>fbJ(FBDOC+':runQuery',{structuredQuery:{from:[{collectionId:'scores'}],orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:150}},a.it)
-    .then(r=>r.filter(x=>x.document).map(x=>{const f=x.document.fields||{},nv=k=>+((f[k]||{}).integerValue||0);return {nm:String((f.nm||{}).stringValue||'Player').slice(0,12),s:nv('s'),n:nv('n'),st:nv('st'),me:x.document.name.endsWith('/'+a.uid)}})))
+    .then(r=>r.filter(x=>x.document).map(x=>{const f=x.document.fields||{},nv=k=>+((f[k]||{}).integerValue||0);return {nm:safeName(String((f.nm||{}).stringValue||'Player').slice(0,12)),s:nv('s'),n:nv('n'),st:nv('st'),me:x.document.name.endsWith('/'+a.uid)}})))
     // One row per name: the list is already highest-first, so keep the first of each name. A copy that is mine keeps the highlight.
     .then(rows=>{const seen={},out=[];for(const r of rows){const k=r.nm.trim().toLowerCase(),h=seen[k];if(h){if(r.me)h.me=true}else out.push(seen[k]=r)}return out.slice(0,50)});
 }
@@ -1620,7 +1653,7 @@ $('shopGrid').onclick=e=>{
   if(b.dataset.pack){buyPack(b.dataset.pack);return}
   const tab=b.dataset.cat,it=tab&&CATS[tab].find(x=>x.id===b.dataset.id);if(!it)return;
   if(has(tab,it.id)){S[EQ[tab]]=it.id;tone(784,0,.1,'triangle')}
-  else if(!it.req&&S.k>=it.cost){S.k-=it.cost;S.own[OWN[tab]].push(it.id);S[EQ[tab]]=it.id;applyTheme();flash('#fff');bits('s',16,['#fff','#ffe14d','#ff7ac8'],240,app);jingle([523,659,784,1047,1319]);toast('Unlocked '+it.name+'!')}
+  else if(!it.req&&S.k>=it.cost){S.k-=it.cost;S.own[OWN[tab]].push(it.id);S[EQ[tab]]=it.id;logEv('unlock',{item:it.id,cost:it.cost});applyTheme();flash('#fff');bits('s',16,['#fff','#ffe14d','#ff7ac8'],240,app);jingle([523,659,784,1047,1319]);toast('Unlocked '+it.name+'!')}
   else{retrigger(b,'shake');tone(160,0,.2,'sawtooth',.1,.6);toast(`Need ${fmt(it.cost-S.k)} more ${KI}`);return}
   applyTheme();save();drawShop();drawHome();
 };
@@ -1751,7 +1784,7 @@ function decide(keepIt,timedOut){
     const want=cur.type!=='bad';
     if(timedOut||keepIt!==want){const e=cur.el;e.classList.remove('drag');e.classList.add('snap');e.style.transform='';e.querySelector('.keep').style.opacity=e.querySelector('.toss').style.opacity=0;
       $('coachText').innerHTML=want?'Other way! '+I.ok+I.R:I.L+I.no+' Other way!';retrigger($('coachText'),'no');tone(200,0,.12,'square',.07,.7);return}
-    tutStep++;if(tutStep>=3){tutOn=false;S.tut=true;save();setTimeout(()=>toast('You are ready! Now beat the timer'),500)}
+    tutStep++;if(tutStep>=3){tutOn=false;S.tut=true;save();logEv('tutorial_complete');setTimeout(()=>toast('You are ready! Now beat the timer'),500)}
     coach();
   }
   const c=cur,t=T[c.type],good=c.type!=='bad'&&c.type!=='sneak',el=c.el;cur=null;
@@ -1869,10 +1902,12 @@ function offerRevive(){
   $('revNote').innerHTML=`Keep your ${fmt(score)} points and 1 life`;$('revHave').innerHTML=`You have ${KI} ${kf()}`;
   $('revYes').innerHTML=`REVIVE ${KI} ${REV}`;$('revYes').classList.toggle('no',!can);
   $('revAd').innerHTML=S.noAds?'FREE REVIVE':I.play+' WATCH AD · FREE';
+  logEv('revive_offer',{score:score});
   $('revive').classList.remove('wait');$('revive').hidden=false;fit1($('revive'));retrigger($('revBar'),'run');
   clearTimeout(revT);revT=setTimeout(()=>{$('revive').hidden=true;endGame()},5000);
 }
 function doRevive(cost){
+  logEv('revive',{paid:cost?1:0});
   clearTimeout(revT);$('revive').hidden=true;
   if(cost&&!cheat)S.k-=cost;save();revived=true;revN=n;lives=1;drawLives();
   flash('#8fe060');jingle([392,523,659,784]);
@@ -1892,24 +1927,29 @@ const AD_GAP=90000,AD_FREE_RUNS=3;
 function interDue(){if(S.noAds||runAd)return false;if(cheat)return true; // Dev Mode with ads ON: show one after every game over so it is quick to check
   return S.t.games>AD_FREE_RUNS&&performance.now()-lastAd>=(self.__adGap!=null?self.__adGap:AD_GAP)}
 function showInter(done){
+  if(!adFill()){logEv('ad_nofill',{kind:'interstitial'});return done()} // no ad to show: carry on quietly
+  logEv('ad_show',{kind:'interstitial'});
   lastAd=performance.now();const t0=lastAd,D=5000,run=endRun;
-  $('adKind').textContent='A full-screen ad would show here';$('adClose').hidden=true;$('adMock').hidden=false;
-  const fin=()=>{$('adMock').hidden=true;$('adClose').hidden=true;lastAd=performance.now();done()};
+  $('adKind').textContent='A full-screen ad would show here';$('adClose').hidden=true;$('adMock').hidden=false;updateMusic();
+  const fin=()=>{$('adMock').hidden=true;$('adClose').hidden=true;lastAd=performance.now();updateMusic();done()};
   $('adClose').onclick=fin;
-  const step=now=>{if(run!==endRun){$('adMock').hidden=true;return}const p=Math.min(1,(now-t0)/D);$('adBar').style.transform=`scaleX(${p})`;
+  const step=now=>{if(run!==endRun){$('adMock').hidden=true;updateMusic();return}const p=Math.min(1,(now-t0)/D);$('adBar').style.transform=`scaleX(${p})`;
     $('adCount').textContent=p<1?`Close in ${Math.ceil((D-(now-t0))/1000)}`:'';if(p<1)requestAnimationFrame(step);else $('adClose').hidden=false};
   requestAnimationFrame(step);
 }
 $('revAd').onclick=()=>{
   if(S.noAds)return doRevive(0); // ads removed: the free revive is instant
+  if(!adFill()){logEv('ad_nofill',{kind:'rewarded'});toast('No ad available right now');tone(200,0,.15,'triangle',.08);retrigger($('revBar'),'run');clearTimeout(revT);revT=setTimeout(()=>{$('revive').hidden=true;endGame()},5000);return}
   clearTimeout(revT);$('revive').classList.add('wait');
-  const run=endRun,t0=performance.now(),D=cheat||self.__corn?5000:15000;runAd=true;lastAd=t0+D;$('adKind').textContent='A rewarded video would play in this space';$('adClose').hidden=true;$('adMock').hidden=false;
+  const run=endRun,t0=performance.now(),D=cheat||self.__corn?5000:15000;runAd=true;lastAd=t0+D;logEv('ad_show',{kind:'rewarded'});$('adKind').textContent='A rewarded video would play in this space';$('adClose').hidden=true;$('adMock').hidden=false;updateMusic();
   const step=now=>{const p=Math.min(1,(now-t0)/D);$('adBar').style.transform=`scaleX(${p})`;$('adCount').textContent=p<1?`Reward in ${Math.ceil((D-(now-t0))/1000)}`:'Reward earned ✓';
-    if(p<1)adT=requestAnimationFrame(step);else setTimeout(()=>{$('adMock').hidden=true;if(run===endRun&&!$('revive').hidden)doRevive(0)},350)};
+    if(p<1)adT=requestAnimationFrame(step);else setTimeout(()=>{$('adMock').hidden=true;updateMusic();if(run===endRun&&!$('revive').hidden)doRevive(0)},350)};
   adT=requestAnimationFrame(step);
 };
 $('revNo').onclick=()=>{clearTimeout(revT);$('revive').hidden=true;endGame()};
 function startGame(){
+  logEv('game_start',{world:S.bg,cob:S.cob});
+  $('cal').hidden=true;$('settings').hidden=true;app.classList.remove('paused');
   runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
   const hs=S.hist||[];avg=hs.length?Math.min(60,Math.max(15,hs.reduce((a,b)=>a+b,0)/hs.length)):25;frenzies=0;mercy=hs.length>=2&&hs.slice(-2).every(x=>x<12);
   $('score').textContent=0;$('best').textContent=fmt(S.best);drawLives();setSub();
@@ -1927,6 +1967,7 @@ function endGame(){
   playing=false;tutOn=false;coach();clearTimeout(nt);frenzyT=0;app.classList.remove('frenzy');$('tbar').classList.remove('low');
   const old=S.best,isBest=score>old;
   S.hist=(S.hist||[]).concat(n).slice(-8);
+  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revived?1:0,games:S.t.games+1});
   const earned=score;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
   const before=S.t.pts;S.t.pts+=score;
   const wasChal=chal;let chTier=0;chal=false;rng=Math.random;
@@ -1977,8 +2018,9 @@ function endGame(){
     later(1750,()=>{count($('earnN'),earned,600);if(lock){$('goalFill').style.transition='';$('goalFill').style.transform=`scaleX(${Math.min(1,S.k/lock.cost)})`}});
   };
   setTimeout(()=>{if(run!==endRun)return;if(interDue())showInter(reveal);else reveal()},500);
+  if(isBest&&!cheat)setTimeout(()=>{if(run===endRun)maybeRate()},4200);
 }
-function goHome(){for(const id of ['end','shop','missions','help','board','dex'])$(id).hidden=true;show('home');drawHome()}
+function goHome(){for(const id of ['end','shop','missions','help','board','dex','pause','settings'])$(id).hidden=true;show('home');drawHome()}
 
 /* ---------- wiring ---------- */
 // Play from the home screen: the very first card IS the home cob (same kernels, same bitmap), and the real card
@@ -2087,6 +2129,134 @@ if(/\.github\.io$/.test(location.hostname)){
       if([...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')===HASH){ok();$('gate').hidden=true}}).catch(()=>{});
   }
 }
+/* ---------- v80: names, ads fallback, pause, settings, accounts and cloud save ---------- */
+const GCID='';            // Google sign-in web client ID (from Firebase > Authentication > Google). Empty = button hidden.
+const GA_ID=self.__gaId||''; // Firebase/Google Analytics measurement ID (G-XXXXXXXXXX). Empty = nothing is sent.
+// Anonymous play events only: no names, emails or scores tied to a person. Ad tracking is switched off.
+function logEv(name,p){try{
+  if(!GA_ID||cheat)return;
+  if(!self.gtag){self.dataLayer=self.dataLayer||[];self.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());
+    gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+    gtag('config',GA_ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
+    const sc=document.createElement('script');sc.async=true;sc.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(sc)}
+  gtag('event',name,p||{})}catch(e){}}
+const PRIVACY_URL='https://juice80x.github.io/Corn-hub/privacy.html',STORE_URL=''; // STORE_URL is filled in once the Play listing exists
+// Name filter. Only hashes of the blocked words are kept here, so the list itself is not readable in the code.
+const BADH=new Set([613114319434169,6390883218649223,3293100560527663,3675217307370788,2064721079892479,781165308606527,8717485512838675,4871082400157335,8473177521816528,3941705173649713,2123725272420608,2029121685487713,833767028042789,76031926884128,8611440485585452,1015443761475001,6082487462894575,4360581570590240,1012130767985564,5912217812722458,1800243677400131,4078521442724219,8856005647883628,3272899178490962,1032969327637671,5979507447644612,3259641186430681,4967725519704748,2389401724289174,7210617764760333,4081898073955652,5420959916465795,675821171078228,3569070421888138,7453278495465610]);
+const nmNorm=x=>String(x).toLowerCase().replace(/0/g,'o').replace(/@/g,'a').replace(/[1!]/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/[^a-z]/g,'').replace(/(.)\1+/g,'$1');
+function okName(x){const t=nmNorm(x);for(let L=3;L<=8;L++)for(let i=0;i+L<=t.length;i++)if(BADH.has(hash53(t.substr(i,L))))return false;return true}
+const safeName=x=>okName(x)?x:'Player';
+if(S.name&&!okName(S.name)){S.name='Player';save()}
+// Is there an ad to show? The real ad network answers this in the app; here it is "online, and not switched off by a test".
+const adFill=()=>!self.__noFill&&navigator.onLine!==false;
+
+/* pause: leaving the app, a call, or the back button stops the clock; coming back gives a 3-2-1 */
+function pauseGame(){
+  if(!playing||!$('game').classList.contains('on')||!$('pause').hidden)return false;
+  playing=false;app.classList.add('paused');$('pause').hidden=false;fit1($('pause'));updateMusic();return true}
+function resumeGame(){
+  if($('pause').hidden)return;$('pause').hidden=true;updateMusic();
+  const run=endRun;let c=3;revCd=true;
+  const stepCd=()=>{if(run!==endRun||!$('game').classList.contains('on')){revCd=false;app.classList.remove('paused');return}
+    if(c>0){popText(String(c),'#fff',true,'cd');tone(440,0,.09,'triangle');c--;setTimeout(stepCd,700)}
+    else{revCd=false;app.classList.remove('paused');popText('GO!','#8fe060',true);tone(880,0,.14,'triangle');playing=true;last=performance.now()}};
+  stepCd()}
+$('pzGo').onclick=resumeGame;
+$('pzEnd').onclick=()=>{$('pause').hidden=true;app.classList.remove('paused');endGame()};
+document.addEventListener('visibilitychange',()=>{pauseGame();if(document.hidden){clearTimeout(csT);csPush()}});
+addEventListener('pagehide',()=>{pauseGame()});
+// Back button (Android) / Esc: close the top pop-up, else pause a run. Returns false when there is nothing to do, so the app can exit.
+function goBack(){
+  if(!$('adMock').hidden)return true;
+  if(!$('ask').hidden){$('askNo').click();return true}
+  if(!$('pause').hidden){resumeGame();return true}
+  if(!$('revive').hidden){$('revNo').click();return true}
+  if(!$('end').hidden){goHome();return true}
+  for(const id of ['settings','cal','noAds','adsOnly','devPw','dev','shop','missions','dex','board','help'])if($(id)&&!$(id).hidden){if(id==='dev')devClose();else close(id);return true}
+  if($('game').classList.contains('on')){pauseGame();return true}
+  return false}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
+try{const CA=self.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(CA)CA.addListener('backButton',()=>{if(!goBack())CA.exitApp()})}catch(e){}
+self.cornBack=goBack;
+
+/* a yes/no question */
+function ask(h,p,yes,no,onYes,onNo){$('askH').textContent=h;$('askP').innerHTML=p;$('askYes').textContent=yes;$('askNo').textContent=no;
+  $('askYes').onclick=()=>{$('ask').hidden=true;onYes&&onYes()};$('askNo').onclick=()=>{$('ask').hidden=true;onNo&&onNo()};open('ask')}
+
+/* daily streak: show the calendar once on the first visit of the day */
+function dayPop(){if(!S.seen||!S.name||!$('home').classList.contains('on')||document.querySelector('.over:not([hidden])'))return;$('dayPill').onclick()}
+
+/* rate the game: only where a store exists. The app's own review card is used when the app supplies it. */
+const canRate=()=>!!(STORE_URL||(self.CornNative&&CornNative.review)||self.__rate);
+function doRate(){S.rated=Date.now();save();try{if(self.CornNative&&CornNative.review)CornNative.review();else if(STORE_URL)window.open(STORE_URL,'_blank')}catch(e){}}
+function maybeRate(){
+  if(!canRate()||S.rated||S.t.games<5||Date.now()-(S.rateAsk||0)<14*864e5||!$('ask').hidden)return;
+  S.rateAsk=Date.now();save();
+  if(self.CornNative&&CornNative.review)return doRate(); // the store's own card decides whether to appear
+  ask('Rate Corn Rush','A quick rating helps a lot.','RATE','LATER',doRate)}
+
+/* cloud save: the whole save, one document per account */
+const csBody=()=>JSON.stringify(S);
+function csPush(force){
+  if(cheat||(!S.t.games&&!S.k&&!force))return Promise.resolve();
+  const body=csBody();if(body===csLast&&!force)return Promise.resolve();
+  return fbAuth().then(a=>fbJ(`${FBDOC}/saves/${a.uid}`,{fields:{d:{stringValue:body},g:{integerValue:String(S.t.games)},b:{integerValue:String(S.best)},t:{integerValue:String(Date.now())}}},a.it,'PATCH'))
+    .then(()=>{csLast=body;csState='ok'},()=>{csState='err'}).then(()=>{if(!$('settings').hidden)drawSet()})}
+const csGet=a=>fetch(`${FBDOC}/saves/${a.uid}`,{headers:{Authorization:'Bearer '+a.it}}).then(r=>r.status===404?null:r.ok?r.json():Promise.reject(r.status))
+  .then(d=>{if(!d||!d.fields||!d.fields.d)return null;try{const o=JSON.parse(d.fields.d.stringValue);return o&&o.t&&o.own?o:null}catch(e){return null}});
+setTimeout(()=>csPush(),6000);
+
+/* Google sign-in. The guest account is LINKED to Google, so scores and progress carry over.
+   If that Google account already has a save from another phone, the player picks which one to keep. */
+const fbIdp=(tok,anon)=>fbJ('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key='+FB.key,Object.assign({postBody:'id_token='+encodeURIComponent(tok)+'&providerId=google.com',requestUri:location.origin.startsWith('http')?location.origin:'http://localhost',returnSecureToken:true},anon?{idToken:anon}:{}))
+  .then(r=>r.errorMessage||!r.idToken?Promise.reject(r.errorMessage||'x'):r);
+const fbKeep=r=>{fbA={uid:r.localId,rt:r.refreshToken,it:r.idToken,exp:Date.now()+(+r.expiresIn||3600)*1000};try{localStorage.setItem('cornfb',JSON.stringify(fbA))}catch(e){}return fbA};
+const mask=em=>{const [u,d]=String(em||'').split('@');return d?u.slice(0,2)+'***@'+d:'Google'};
+let signBusy=false;
+function fbGoogle(tok){
+  if(signBusy||!tok)return Promise.resolve();signBusy=true;drawSet();
+  const done=(em,msg)=>{logEv('login',{method:'google'});S.acct={em:mask(em)};csLast='';save();csPush(true);world.at=0;toast(I.ok+' '+msg)};
+  return fbAuth().then(a=>fbIdp(tok,a.it).then(r=>{fbKeep(r);done(r.email,'Signed in. Progress is saved to your Google account')},
+    ()=>fbIdp(tok).then(r=>{const acc=fbKeep(r);
+      return csGet(acc).then(cl=>{
+        const useLocal=()=>{S.fb=null;done(r.email,'Signed in. This phone\'s progress is now on your account');if(S.best>0){const m=S.top[0];fbSubmit(S.best,(m&&m.n)||1,(m&&m.st)||0)}};
+        if(!cl)return useLocal();
+        ask('Welcome back',`This Google account already has a save:<br><b>${fmt(cl.t.games||0)} games · best ${fmt(cl.best||0)}</b><br>This phone has ${fmt(S.t.games)} games · best ${fmt(S.best)}.`,'USE ACCOUNT SAVE','KEEP THIS PHONE',
+          ()=>{cl.acct={em:mask(r.email)};try{localStorage.setItem('cornhub',JSON.stringify(cl))}catch(e){}location.reload()},useLocal)})})))
+    .catch(()=>{toast('Sign-in didn\'t work. Try again')}).then(()=>{signBusy=false;drawSet()})}
+self.cornGoogle=fbGoogle; // the app build hands its Google token to this
+let gsiReady=false;
+function gsi(){
+  if(S.acct||!GCID||gsiReady===1)return;
+  const go=()=>{try{google.accounts.id.initialize({client_id:GCID,callback:r=>fbGoogle(r.credential)});google.accounts.id.renderButton($('gBtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with'});gsiReady=2}catch(e){}};
+  if(self.google&&google.accounts)return go();
+  gsiReady=1;const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=go;sc.onerror=()=>{gsiReady=false};document.head.appendChild(sc)}
+
+/* delete my data: online score, online save and the account, then this phone's copy */
+function wipe(){
+  ask('Delete everything?','Your score on the world board, your saved progress and your account are removed for good.','DELETE','CANCEL',()=>{
+    toast('Deleting…');
+    const local=()=>{try{localStorage.removeItem('cornhub');localStorage.removeItem('cornfb')}catch(e){}location.reload()};
+    if(!fbA)return local(); // never went online: nothing stored anywhere else
+    const del=(a,c)=>fetch(`${FBDOC}/${c}/${a.uid}`,{method:'DELETE',headers:{Authorization:'Bearer '+a.it}}).then(r=>r.ok||r.status===404?1:Promise.reject(r.status));
+    fbAuth().then(a=>Promise.all([del(a,'scores'),del(a,'saves')]).then(()=>fbJ('https://identitytoolkit.googleapis.com/v1/accounts:delete?key='+FB.key,{idToken:a.it}))).then(local,()=>{toast('Couldn\'t delete right now. Check your connection and try again')})})}
+
+/* settings */
+function drawSet(){
+  const sw=(id,on)=>{$(id).textContent=on?'ON':'OFF';$(id).classList.toggle('on',on)};
+  sw('st_snd',!S.mute);sw('st_hap',S.hap!==false);
+  const nat=!!(self.CornNative&&CornNative.googleSignIn);
+  $('st_acct').textContent=signBusy?'Signing in…':S.acct?S.acct.em+(csState==='err'?' · not synced yet':' · saved online'):(GCID||nat)?'Guest · sign in to keep progress on a new phone':'Guest · saved on this phone';
+  $('st_sign').hidden=!!S.acct||!nat;$('gBtn').hidden=!!S.acct||nat||!GCID;
+  $('st_rateRow').hidden=!canRate();fit1($('settings'))}
+$('setBtn').onclick=()=>{drawSet();open('settings');gsi()};
+$('st_snd').onclick=()=>{$('muteBtn').onclick();drawSet()};
+$('st_hap').onclick=()=>{S.hap=S.hap===false;save();drawSet();buzz(30);tone(660,0,.08,'triangle',.08)};
+$('st_sign').onclick=()=>{try{Promise.resolve(CornNative.googleSignIn()).then(fbGoogle)}catch(e){}};
+$('st_rate').onclick=doRate;
+$('st_help').onclick=()=>{$('settings').hidden=true;open('help')};
+$('st_priv').onclick=()=>{try{window.open(PRIVACY_URL,'_blank')}catch(e){}};
+$('st_del').onclick=wipe;
 // Hosted copy: keep the installed app fresh. Reload when a new service worker takes over, or when version.txt is newer than this build.
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&self===top){
   let reloaded=false;const had=!!navigator.serviceWorker.controller;
