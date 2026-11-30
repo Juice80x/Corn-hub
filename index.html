@@ -542,6 +542,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
       <button class="x" data-close="adsOnly" aria-label="Close">✕</button>
       <h2 class="ol">Tester</h2>
       <div class="dvr ol2" style="margin:10px 0 14px"><span>Ads</span><button class="tab ol2" id="ao_ads"></button></div>
+      <p class="ol2" id="ao_ga" style="margin:0 0 12px"></p>
       <button class="go ol2" data-close="adsOnly">DONE</button>
     </div>
   </div>
@@ -586,7 +587,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=84;
+const BUILD=85;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1492,7 +1493,7 @@ function devClose(){$('dev').hidden=true;if(devPaused&&cheat&&$('game').classLis
   if(cheat||devOK){devOn();devOpen()}else{$('devIn').value='';$('devPw').hidden=false;setTimeout(()=>{try{$('devIn').focus()}catch(e){}},50)}
  });
  // Second password: a tester panel with only the ads switch. No cheats, no sandbox: it changes the real save.
- const aoDraw=()=>{const b=$('ao_ads');b.classList.toggle('on',!S.noAds);b.textContent=S.noAds?'OFF':'ON'};
+ const aoDraw=()=>{const b=$('ao_ads');b.classList.toggle('on',!S.noAds);b.textContent=S.noAds?'OFF':'ON';$('ao_ga').textContent='Analytics: '+(gaState||'nothing sent yet')+' · v'+BUILD};
  $('ao_ads').onclick=()=>{S.noAds=!S.noAds;save();drawAds();aoDraw();tone(S.noAds?440:784,0,.08,'triangle')};
  const tryPw=()=>{const h=hash53(($('devIn').value||'').trim().toLowerCase());
   if(h===6625615877164131&&!cheat){$('devPw').hidden=true;$('devIn').value='';$('devIn').blur();aoDraw();open('adsOnly');return}
@@ -1673,7 +1674,7 @@ $('shopGrid').onclick=e=>{
   if(b.dataset.pack){buyPack(b.dataset.pack);return}
   const tab=b.dataset.cat,it=tab&&CATS[tab].find(x=>x.id===b.dataset.id);if(!it)return;
   if(has(tab,it.id)){S[EQ[tab]]=it.id;tone(784,0,.1,'triangle')}
-  else if(!it.req&&S.k>=it.cost){S.k-=it.cost;S.own[OWN[tab]].push(it.id);S[EQ[tab]]=it.id;logEv('unlock',{item:it.id,cost:it.cost});applyTheme();flash('#fff');bits('s',16,['#fff','#ffe14d','#ff7ac8'],240,app);jingle([523,659,784,1047,1319]);toast('Unlocked '+it.name+'!')}
+  else if(!it.req&&S.k>=it.cost){S.k-=it.cost;S.own[OWN[tab]].push(it.id);S[EQ[tab]]=it.id;logEv('spend_virtual_currency',{virtual_currency_name:'coins',value:it.cost,item_name:it.id});applyTheme();flash('#fff');bits('s',16,['#fff','#ffe14d','#ff7ac8'],240,app);jingle([523,659,784,1047,1319]);toast('Unlocked '+it.name+'!')}
   else{retrigger(b,'shake');tone(160,0,.2,'sawtooth',.1,.6);toast(`Need ${fmt(it.cost-S.k)} more ${KI}`);return}
   applyTheme();save();drawShop();drawHome();
 };
@@ -1693,6 +1694,7 @@ $('tabBg').onclick=()=>toTab('bg');$('tabCob').onclick=()=>toTab('cob');$('tabHu
 /* ---------- game ---------- */
 let score=0,shown=0,lives=3,streak=0,topStreak=0,n=0,caught={},playing=false,cur=null,next=null,timeLeft=0,timeMax=0,last=0,raf=0,fever=0,frenzyT=0;
 const FRENZY=6,REV=250,MILE=4000;
+let rs={},inKind='b',gaState='';
 let revCd=false,revived=false,bestBeat=false,avg=25,mercy=false,revT=0,frenzies=0;
 // Adaptive pacing: a little easier below the player's usual run length, steeper past it. Always beatable.
 const eff=()=>n+Math.max(0,n-avg)*.6;
@@ -1774,7 +1776,7 @@ function bindDrag(c){
       keep.style.opacity=Math.max(0,Math.min(1,dx/90));toss.style.opacity=Math.max(0,Math.min(1,-dx/90))})};
   const up=()=>{if(!down)return;down=false;el.classList.remove('drag');
     const v=Math.abs(dx)/Math.max(1,performance.now()-t0);
-    if(Math.abs(dx)>90||(v>.5&&Math.abs(dx)>30))decide(dx>0);
+    if(Math.abs(dx)>90||(v>.5&&Math.abs(dx)>30)){inKind='s';decide(dx>0);inKind='b'}
     else{el.classList.add('snap');el.style.transform='';keep.style.opacity=toss.style.opacity=0}};
   el.onpointerup=up;el.onpointercancel=up;
 }
@@ -1809,6 +1811,8 @@ function decide(keepIt,timedOut){
   }
   const c=cur,t=T[c.type],good=c.type!=='bad'&&c.type!=='sneak',el=c.el;cur=null;
   const right=!timedOut&&keepIt===good,fast=right&&n>2&&timeLeft/timeMax>.72;
+  // run summary for analytics
+  rs.k++;if(timedOut)rs.slow++;else if(inKind==='s')rs.sw++;else rs.btn++;if(right)rs.ok++;else{rs.bad++;if(!(frenzyT>0)){rs.why=timedOut?'too_slow':good?(t.rare?'tossed_rare':'tossed_good'):'kept_bad';rs.cob=c.type}}rs.ms+=Math.max(0,(timeMax-timeLeft)*1000);
   const dir=timedOut?0:(keepIt?1:-1);
   if(!timedOut)el.querySelector(keepIt?'.keep':'.toss').style.opacity=1;
   // where the cob is right now, in the game's own units: bursts start there
@@ -1929,7 +1933,7 @@ function offerRevive(){
 function doRevive(cost){
   logEv('revive',{paid:cost?1:0});
   clearTimeout(revT);$('revive').hidden=true;
-  if(cost&&!cheat)S.k-=cost;save();revived=true;revN=n;lives=1;drawLives();
+  if(cost&&!cheat){S.k-=cost;logEv('spend_virtual_currency',{virtual_currency_name:'coins',value:cost,item_name:'revive'})}save();revived=true;revN=n;lives=1;drawLives();
   flash('#8fe060');jingle([392,523,659,784]);
   // 3-2-1 before play resumes so nobody dies the instant they come back
   const run=endRun;let c=3;revCd=true;
@@ -1969,6 +1973,7 @@ $('revAd').onclick=()=>{
 $('revNo').onclick=()=>{clearTimeout(revT);$('revive').hidden=true;endGame()};
 function startGame(){
   logEv('game_start',{world:S.bg,cob:S.cob});
+  rs={t0:performance.now(),pz:0,p0:0,k:0,ok:0,bad:0,slow:0,sw:0,btn:0,ms:0,why:'',cob:''};
   $('cal').hidden=true;$('settings').hidden=true;app.classList.remove('paused');
   runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
   const hs=S.hist||[];avg=hs.length?Math.min(60,Math.max(15,hs.reduce((a,b)=>a+b,0)/hs.length)):25;frenzies=0;mercy=hs.length>=2&&hs.slice(-2).every(x=>x<12);
@@ -1987,7 +1992,8 @@ function endGame(){
   playing=false;tutOn=false;coach();clearTimeout(nt);frenzyT=0;app.classList.remove('frenzy');$('tbar').classList.remove('low');
   const old=S.best,isBest=score>old;
   S.hist=(S.hist||[]).concat(n).slice(-8);
-  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revived?1:0,games:S.t.games+1});
+  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revived?1:0,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob});
+  if(score>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:score});
   const earned=score;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
   const before=S.t.pts;S.t.pts+=score;
   const wasChal=chal;let chTier=0;chal=false;rng=Math.random;
@@ -2158,7 +2164,7 @@ function logEv(name,p){try{
   if(!self.gtag){self.dataLayer=self.dataLayer||[];self.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());
     gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
     gtag('config',GA_ID,{allow_google_signals:false,allow_ad_personalization_signals:false});
-    const sc=document.createElement('script');sc.async=true;sc.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(sc)}
+    const sc=document.createElement('script');sc.async=true;sc.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;gaState='waiting';sc.onload=()=>{gaState='connected'};sc.onerror=()=>{gaState='blocked'};document.head.appendChild(sc)}
   gtag('event',name,p||{})}catch(e){}}
 const PRIVACY_URL='https://juice80x.github.io/Corn-hub/privacy.html',STORE_URL=''; // STORE_URL is filled in once the Play listing exists
 // Name filter. Only hashes of the blocked words are kept here, so the list itself is not readable in the code.
@@ -2173,16 +2179,16 @@ const adFill=()=>!self.__noFill&&navigator.onLine!==false;
 /* pause: leaving the app, a call, or the back button stops the clock; coming back gives a 3-2-1 */
 function pauseGame(){
   if(!playing||!$('game').classList.contains('on')||!$('pause').hidden)return false;
-  playing=false;app.classList.add('paused');$('pause').hidden=false;fit1($('pause'));updateMusic();return true}
+  playing=false;rs.p0=performance.now();app.classList.add('paused');$('pause').hidden=false;fit1($('pause'));updateMusic();return true}
 function resumeGame(){
   if($('pause').hidden)return;$('pause').hidden=true;updateMusic();
   const run=endRun;let c=3;revCd=true;
   const stepCd=()=>{if(run!==endRun||!$('game').classList.contains('on')){revCd=false;app.classList.remove('paused');return}
     if(c>0){popText(String(c),'#fff',true,'cd');tone(440,0,.09,'triangle');c--;setTimeout(stepCd,700)}
-    else{revCd=false;app.classList.remove('paused');popText('GO!','#8fe060',true);tone(880,0,.14,'triangle');playing=true;last=performance.now()}};
+    else{revCd=false;app.classList.remove('paused');popText('GO!','#8fe060',true);tone(880,0,.14,'triangle');playing=true;last=performance.now();if(rs.p0){rs.pz+=last-rs.p0;rs.p0=0}}};
   stepCd()}
 $('pzGo').onclick=resumeGame;
-$('pzEnd').onclick=()=>{$('pause').hidden=true;app.classList.remove('paused');endGame()};
+$('pzEnd').onclick=()=>{$('pause').hidden=true;app.classList.remove('paused');if(rs.p0){rs.pz+=performance.now()-rs.p0;rs.p0=0}rs.why='quit';rs.cob='';endGame()};
 document.addEventListener('visibilitychange',()=>{pauseGame();if(document.hidden){clearTimeout(csT);csPush()}});
 addEventListener('pagehide',()=>{pauseGame()});
 // Back button (Android) / Esc: close the top pop-up, else pause a run. Returns false when there is nothing to do, so the app can exit.
