@@ -553,7 +553,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=77;
+const BUILD=78;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -639,7 +639,7 @@ const T={
   rainbow:{name:'RAINBOW',rare:1,pts:10,ol:'#3a1a5c',base:'#5a2a80',ks:'rgba(40,10,60,.6)',shade:'#2a0a50',silk:'#ff9ad5',hus:['#86e6a6','#2fa870'],bit:['#ff5a5a','#ffb02e','#ffe14d','#5fd35f','#4ac3ff','#b06aff'],aura:'#ff7ac8'},
   galaxy:{name:'GALAXY',rare:1,pts:15,ol:'#1c0f45',base:'#150a40',ks:'#140a3a',shade:'#05021c',silk:'#d9b8ff',hus:['#b99aff','#6a41d6'],bit:['#7b2fd6','#e04fd0','#3a6df0','#ffffff'],aura:'#a27bff'},
   diamond:{name:'DIAMOND',rare:1,pts:25,ol:'#1d4a7a',base:'#2f7fc0',ks:'#2a6ea8',shade:'#0a3a70',silk:'#ffffff',hus:['#dcf8ff','#8ad0ec'],bit:['#ffffff','#aeeaff','#63c2f5'],aura:'#7fdcff',g:['#ffffff','#bfeeff','#58b8f0']},
-  lava:{name:'LAVA',rare:1,pts:40,unlock:4000,minN:15,p:.015,ol:'#2a0c06',base:'#5a0a00',ks:'#4a0800',shade:'#3a0500',silk:'#ff9a3a',hus:['#6a5852','#342826'],bit:['#ff8a1a','#ffe14d','#c81e0a'],aura:'#ff5a1a',g:['#fff3a0','#ff8a1a','#c81e0a']},
+  lava:{name:'LAVA',rare:1,pts:40,unlock:4000,minN:15,p:.015,ol:'#3a0a04',base:'#c22a0a',ks:'#8a1404',shade:'#6a0c02',silk:'#ffd24a',hus:['#ff8a2a','#c2260c'],bit:['#ff8a1a','#ffe14d','#c81e0a'],aura:'#ff5a1a',g:['#fff3a0','#ff8a1a','#c81e0a']},
   ghost:{name:'GHOST',rare:1,pts:60,unlock:12000,minN:25,p:.010,ol:'#2a5a55',base:'#7fcab8',ks:'#5aa898',shade:'#1a5a50',silk:'#ffffff',hus:['#ecfff9','#a8dccc'],bit:['#ffffff','#d8fff0','#8fe0c8'],aura:'#b8ffe8',g:['#ffffff','#dcfff2','#8fe0c8']},
   royal:{name:'ROYAL',rare:1,pts:100,unlock:30000,minN:35,p:.006,ol:'#2a0a4a',base:'#3a0f6a',ks:'#2a0a52',shade:'#1a0440',silk:'#ffe9a0',hus:['#ffe07a','#d8a21e'],bit:['#a04ae0','#ffd83a','#f0d8ff'],aura:'#c88aff',g:['#f0d8ff','#a04ae0','#5a1a9a']},
   unicorn:{name:'UNI-CORN',rare:1,pts:200,unlock:75000,minN:45,p:.003,ol:'#6a2a7a',base:'#f0c8f0',ks:'rgba(120,60,140,.55)',shade:'#7a3a8a',silk:'#ffffff',hus:['#ffd6f2','#e89ad8'],bit:['#ffc8e8','#c8e8ff','#fff3b0','#d8ffd0'],aura:'#ffd0ff'},
@@ -745,7 +745,7 @@ function cob(type,seed,still,skinId,layers,huskId){
       else if(type==='neon'){fill=`url(#${id}${'kjl'[(row+i)%3]})`;hi=.9}
       else if(type==='void'){hi=.18;if(r(1)<.3)dot=`<circle cx="${f(x+r(8)-4)}" cy="${f(yy+r(8)-4)}" r="${f(.8+r(1.2))}" fill="#fff"/>`}
       else if(plain){if(tip)fill=sk.tip;else if(sk.multi)fill=`url(#${id}m${Math.floor(r(sk.multi.length))})`;else if(sk.g2&&r(1)<.42)fill=`url(#${id}j)`;if(sneak&&!tip&&r(1)<.1){fill=r(1)<.6?'#4a3326':'#6a7a2a';hi=0}}
-      else if(type==='lava'){if(r(1)<.18){fill='#3a1410';hi=.12}}
+      else if(type==='lava'){if(r(1)<.18){fill='#e23a12';hi=.3}} // deep glowing red, never black: dark kernels mean rot
       else if(type==='royal'){if(r(1)<.25)fill=`url(#${id}j)`}
       else if(type==='galaxy'){hi=.3;if(r(1)<.45)dot=`<circle cx="${f(x+r(8)-4)}" cy="${f(yy+r(8)-4)}" r="${f(1+r(1.4))}" fill="#fff"/>`}
       if(type==='diamond'){
