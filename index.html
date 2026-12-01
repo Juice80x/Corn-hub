@@ -590,7 +590,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=90;
+const BUILD=91;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1091,7 +1091,8 @@ function px(kind,count,o){
 function ring(color,ox,rainbow){const e=document.createElement('i');e.className='ring';e.style.borderColor=rainbow?'#ff5a5a #ffe14d #5fd35f #4ac3ff':color;e.style.left=`calc(50% + ${ox||0}px)`;stage.appendChild(e);setTimeout(()=>e.remove(),600)}
 function flash(color){const fl=$('flash');fl.style.background=color;fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go')}
 function retrigger(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
-function toast(html){const d=document.createElement('div');d.className='toast ol2';d.innerHTML=html;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2700)}
+function toast(html){const T=$('toasts');while(T.children.length>=2)T.firstChild.remove(); // never more than two messages at once
+  const d=document.createElement('div');d.className='toast ol2';d.innerHTML=html;$('toasts').appendChild(d);setTimeout(()=>d.remove(),2700)}
 
 /* ---------- theme + home ---------- */
 /* ---------- scenery: still, illustrated landscapes drawn once to a bitmap ---------- */
@@ -1701,7 +1702,7 @@ $('tabBg').onclick=()=>toTab('bg');$('tabCob').onclick=()=>toTab('cob');$('tabHu
 let score=0,shown=0,lives=3,streak=0,topStreak=0,n=0,caught={},playing=false,cur=null,next=null,timeLeft=0,timeMax=0,last=0,raf=0,fever=0,frenzyT=0;
 /* Boosts: bought with coins in the Store tab, one of each at a time, used up by the next normal run. */
 const BOOSTS=[{id:'x2',nm:'2× SCORE',d:'2× points all run',cost:12000,ic:'×2'},{id:'life',nm:'+1 LIFE',d:'Start with 4 lives',cost:4000,ic:'<svg viewBox="0 0 24 24"><path d="M12 21C3 14 1 9 4 5.500c2.500-2.800 6-2 8 1 2-3 5.500-3.800 8-1 3 3.500 1 8.500-8 15.500z" fill="#ff5a7a" stroke="var(--ol)" stroke-width="2" stroke-linejoin="round"/></svg>'},{id:'slow',nm:'SLOW TIME',d:'+25% time · 100 cobs',cost:6000,ic:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.500" fill="#7ad8ff" stroke="var(--ol)" stroke-width="2"/><path d="M12 8v5.500l3.500 2M9.500 2.500h5" stroke="var(--ol)" stroke-width="2.200" stroke-linecap="round" fill="none"/></svg>'}];
-let bRun={},bPts=0;
+let bRun={},coinRun=0,lastMile=0; // coinRun: coins come from base cob points only, never from multipliers
 const armed=id=>!!(S.bst&&S.bst[id]);
 function drawBst(){const a=BOOSTS.filter(b=>armed(b.id));$('bstRow').hidden=!a.length;$('bstRow').innerHTML=a.map(b=>`<span>${b.ic}</span>`).join('')}
 function buyBoost(id,btn){
@@ -1863,13 +1864,13 @@ function decide(keepIt,timedOut){
   n++;if(n===3)$('hint').style.opacity=0;
   if(right){
     streak++;topStreak=Math.max(topStreak,streak);track('streak',streak,true);
-    const fz=frenzyT>0,raw=t.pts*mult()*(fz?2:1)+(fast?1:0);xAcc+=raw*(runX-1);const xb=Math.floor(xAcc+1e-9);xAcc-=xb;let pts=raw+xb;if(bRun.x2){bPts+=pts;pts*=2}score+=pts;retrigger($('scoreWrap'),'bump');
+    const fz=frenzyT>0,raw=t.pts*mult()*(fz?2:1)+(fast?1:0);xAcc+=raw*(runX-1);const xb=Math.floor(xAcc+1e-9);xAcc-=xb;let pts=raw+xb;if(bRun.x2)pts*=2;score+=pts;coinRun+=t.pts+(fast?1:0);retrigger($('scoreWrap'),'bump');
     S.t.cobs++;track('cob',1);if(!good)track('toss',1);
     const first=!S.dex[c.type],lv0=dexLv(c.type,S.dex[c.type]||0);S.dex[c.type]=(S.dex[c.type]||0)+1;
     {const lv=dexLv(c.type,S.dex[c.type]);if(lv>lv0&&lv>1){const rw=dexRw(c.type)[lv-1],nm=(DEX.find(d=>d[0]===c.type)||[])[1]||'Cob';S.k+=rw;toast(`${nm}: ${MEDAL(lv-1)} ${CHN[lv-1]} badge! +${fmt(rw)} ${KI}`);jingle([659,784,1047,1319])}}
     if(first&&t.name){const bn=t.x?500:150;S.k+=bn;toast(`${I.book} New in Corndex! +${bn} ${KI}`)}
     const lp=S.t.pts+score; // real lifetime points, so Dev Mode gets the same milestones as a normal run
-    if(Math.floor(lp/MILE)>Math.floor((lp-pts)/MILE)){milestone=true;if(next){next.el.remove();next=null}toast(I.star+' '+fmt(Math.floor(lp/MILE)*MILE)+' points! Special cob coming');jingle([784,988,1175,1568])}
+    if(Math.floor(lp/MILE)>Math.floor((lp-pts)/MILE)){milestone=true;if(next){next.el.remove();next=null}if(performance.now()-lastMile>4000){lastMile=performance.now();toast(I.star+' '+fmt(Math.floor(lp/MILE)*MILE)+' points! Special cob coming');jingle([784,988,1175,1568])}}
     const tt=c.type==='good'?SK.find(x=>x.id===S.cob):t;
     const kc=tt.bit||[tt.g[1],tt.g[0],tt.g[2]],hc=t.hus||(HUSK.find(h=>h.id===S.husk)||{}).c||['#8ad653','#4f9e2e'];
     if(good){
@@ -2019,7 +2020,7 @@ function startGame(){
   $('cal').hidden=true;$('settings').hidden=true;app.classList.remove('paused');
   runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;revs=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
   const hs=S.hist||[];avg=hs.length?Math.min(60,Math.max(15,hs.reduce((a,b)=>a+b,0)/hs.length)):25;frenzies=0;mercy=hs.length>=2&&hs.slice(-2).every(x=>x<12);
-  bRun={};bPts=0;if(!chal&&!tutOn&&S.bst){for(const b of BOOSTS)if(S.bst[b.id])bRun[b.id]=1;S.bst={};save()}
+  bRun={};coinRun=0;lastMile=0;if(!chal&&!tutOn&&S.bst){for(const b of BOOSTS)if(S.bst[b.id])bRun[b.id]=1;S.bst={};save()}
   if(bRun.life)lives=4;
   {const x=runX*(bRun.x2?2:1);$('xPill').hidden=x===1;$('xPill').innerHTML=I.cob+'<span>×'+(+x.toFixed(1))+'</span>'}
   govHot=(S.nb||[]).reduce((a,b)=>a+b,0)>=2;
@@ -2042,8 +2043,8 @@ function endGame(){
   if(!chal)S.nb=(S.nb||[]).concat(isBest?1:0).slice(-5); // record history for the governor
   S.hist=(S.hist||[]).concat(n).slice(-8);
   logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,chase_help:govHot?0:1,revived:revs,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob,boosts:Object.keys(bRun).join('+')||'none'});
-  if(score-bPts>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:score-bPts});
-  const earned=score-bPts;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
+  if(coinRun>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:coinRun});
+  const earned=coinRun;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
   const before=S.t.pts;S.t.pts+=score;
   const wasChal=chal;let chTier=0;chal=false;rng=Math.random;
   if(wasChal){chTier=CHT.filter(t=>score>=t).length;S.ch={date:dstr(new Date()),score,tier:chTier};if(chTier)S.k+=CHR[chTier-1]}
