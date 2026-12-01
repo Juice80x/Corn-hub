@@ -590,7 +590,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=89;
+const BUILD=90;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -901,7 +901,8 @@ const SFX={
   rainbow:()=>[523,659,784,988,1175,1319,1568,2093].forEach((f,i)=>{tone(f,i*.05,.25,'sine',.09);tone(f*2,i*.05,.12,'triangle',.03)}),
   galaxy:()=>{noise(0,.5,3200,180,1.2,.2);tone(520,0,.5,'sine',.14,.08);[440,554,659,880,1109].forEach((f,i)=>tone(f,.45+i*.06,.3,'triangle',.1))},
   glass:()=>{noise(0,.09,6500,6500,3,.25,'highpass');for(let i=0;i<8;i++)tone(2100+R(2900),i*.028,.22+R(.25),'sine',.055)},
-  lava:()=>{noise(0,.4,200,900,.8,.3,'lowpass');for(let i=0;i<6;i++)noise(.05+R(.35),.04,2500+R(2000),2500,3,.2);tone(90,0,.4,'sawtooth',.12,.6)},
+  // Lava: a rising fiery whoosh, crackle, and a bright climbing chime. No low buzz, so it can't be mistaken for a mistake.
+  lava:()=>{noise(0,.35,500,3200,.9,.2);for(let i=0;i<6;i++)noise(.05+R(.3),.04,3200+R(2600),3200,3,.12);[392,523,659,784,1047,1319].forEach((f,i)=>{tone(f,.04+i*.055,.24,'triangle',.11);tone(f*2,.04+i*.055,.12,'sine',.035)})},
   ghost:()=>{tone(880,0,.6,'sine',.1,.45);tone(660,.08,.6,'sine',.08,.5);noise(0,.6,1200,400,4,.05)},
   royal:()=>[392,523,659,784,1047,1047].forEach((f,i)=>{tone(f,i*.09,i>3?.5:.14,'square',.05);tone(f/2,i*.09,.14,'triangle',.08)}),
   unicorn:()=>{[1047,1319,1568,2093,2637,3136].forEach((f,i)=>{tone(f,i*.06,.4,'sine',.07);tone(f*1.5,i*.06+.03,.2,'sine',.03)});noise(.1,.5,5000,9000,2,.05,'highpass')},
@@ -1601,8 +1602,8 @@ const FB={key:'AIzaSyDbTvl_b_ilqERV6Bwv1eQVGOz54q2KD3M',pid:'corn-rush-9ae03'};
 const FBDOC=`https://firestore.googleapis.com/v1/projects/${FB.pid}/databases/(default)/documents`;
 let lbTab='world',world={rows:null,at:0,err:false,busy:false},fbA=null;
 try{fbA=JSON.parse(localStorage.getItem('cornfb'))}catch(e){}
-// The world board is kept on the phone for a few minutes, so opening it again (or reloading) costs no downloads.
-const LB_TTL=300000;
+// The world board is kept on the phone for one minute, so opening it again straight away (or reloading) costs no downloads.
+const LB_TTL=60000;
 try{const c=JSON.parse(localStorage.getItem('cornlb'));if(c&&Array.isArray(c.rows)&&fbA&&c.uid===fbA.uid&&c.at<=Date.now())world={rows:c.rows,at:c.at,err:false,busy:false}}catch(e){}
 let myRank=null;try{const c=JSON.parse(localStorage.getItem('cornrk'));if(c&&fbA&&c.uid===fbA.uid)myRank=c}catch(e){}
 let rankBusy=false;
