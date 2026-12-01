@@ -587,7 +587,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=87;
+const BUILD=88;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1715,11 +1715,13 @@ function tuneFor(st){
   else if(st.lives===3&&st.n>st.avg){o.zone='ahead';o.tmul=.93;o.sneak=1.35}
   if(!st.bestBeat&&st.best>=20&&st.score<=st.best){
     const f=st.score/st.best;
-    if(f>=.8){o.rare=2.2;o.fever=1.5;if(!o.zone)o.zone='chase'}
+    // Governor: after 2+ records in the last 5 runs the helping hand is withdrawn; the squeeze below stays.
+    if(f>=.8&&!st.hot){o.rare=2.2;o.fever=1.5;if(!o.zone)o.zone='chase'}
     if(f>=.9){o.tmul*=.92;o.zone='line'}
   }
   return o}
-const tune=()=>tuneFor({n,avg,lives,score,best:S.best,bestBeat,frenzy:frenzyT>0,off:chal||tutOn||!!self.__flat});
+let govHot=false;
+const tune=()=>tuneFor({n,avg,lives,score,best:S.best,bestBeat,hot:govHot,frenzy:frenzyT>0,off:chal||tutOn||!!self.__flat});
 function drawLives(){
   $('lives').innerHTML=[0,1,2].map(i=>`<svg viewBox="0 0 20 24" class="${i<lives?'':'gone'}"><path d="M10 2c-5 0-7 5-7 10s2 9 7 10c5-1 7-5 7-10S15 2 10 2z" fill="#ffc21a" stroke="var(--ol)" stroke-width="2"/><path d="M10 22C5 20 2 15 2 9c3 4 5 8 6 11M10 22c5-2 8-7 8-13-3 4-5 8-6 11" fill="#6cc63e" stroke="var(--ol)" stroke-width="1.5"/></svg>`).join('');
 }
@@ -2001,6 +2003,7 @@ function startGame(){
   $('cal').hidden=true;$('settings').hidden=true;app.classList.remove('paused');
   runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;revs=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
   const hs=S.hist||[];avg=hs.length?Math.min(60,Math.max(15,hs.reduce((a,b)=>a+b,0)/hs.length)):25;frenzies=0;mercy=hs.length>=2&&hs.slice(-2).every(x=>x<12);
+  govHot=(S.nb||[]).reduce((a,b)=>a+b,0)>=2;
   // Comeback gift, kept quiet: after two short runs in a row the Frenzy bar starts half full. No message.
   if(mercy&&!tutOn&&!chal&&!self.__flat)fever=.5;
   $('score').textContent=0;$('best').textContent=fmt(S.best);drawLives();setSub();
@@ -2017,8 +2020,9 @@ function startGame(){
 function endGame(){
   playing=false;tutOn=false;coach();clearTimeout(nt);frenzyT=0;app.classList.remove('frenzy');$('tbar').classList.remove('low');
   const old=S.best,isBest=score>old;
+  if(!chal)S.nb=(S.nb||[]).concat(isBest?1:0).slice(-5); // record history for the governor
   S.hist=(S.hist||[]).concat(n).slice(-8);
-  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revs,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob});
+  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,chase_help:govHot?0:1,revived:revs,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob});
   if(score>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:score});
   const earned=score;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
   const before=S.t.pts;S.t.pts+=score;
