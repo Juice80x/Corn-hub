@@ -595,7 +595,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=93;
+const BUILD=94;
 // THE CHRISTMAS SWITCH. true = Christmas home page, Christmas music, and the Candy Cane cob and Christmas Eve world on sale.
 // false = the normal game. Players who bought the Christmas items keep them either way.
 // XMAS_LIVE is the switch for every player. The Dev menu has a "Christmas theme" toggle that turns it off on that one device only.
@@ -943,13 +943,13 @@ const SEMI={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
 const hz=n=>{const m=/^([A-G]#?)(\d)$/.exec(n);return 440*Math.pow(2,(SEMI[m[1]]+(+m[2]+1)*12-69)/12)};
 // 8 bars, 8 eighth-notes each: a banjo-style roll over G, C and D
 // Christmas tune: the chorus of Jingle Bells (James Pierpont, 1857, out of copyright). '-' is a rest.
-const XTUNE=[['G','B4 - B4 - B4 - - -'],['G','B4 - B4 - B4 - - -'],['G','B4 - D5 - G4 - - A4'],['G','B4 - - - - - - -'],
-            ['C','C5 - C5 - C5 - - C5'],['G','C5 - B4 - B4 - B4 B4'],['D','B4 - A4 - A4 - B4 -'],['D','A4 - - - D5 - - -']];
+const XTUNE=[['G','B4 B4 B4 - B4 B4 B4 -'],['G','B4 D5 G4 A4 B4 - - -'],['C','C5 C5 C5 C5 C5 B4 B4 B4','G'],['D','B4 A4 A4 B4 A4 - D5 -'],
+            ['G','B4 B4 B4 - B4 B4 B4 -'],['G','B4 D5 G4 A4 B4 - - -'],['C','C5 C5 C5 C5 C5 B4 B4 B4','G'],['D','D5 D5 C5 A4 G4 - - -','G']];
 const TUNES=[XTUNE,[['G','G4 B4 D5 B4 G4 B4 D5 E5'],['G','D5 B4 G4 A4 B4 D5 B4 G4'],['C','C5 E5 G5 E5 C5 E5 G5 E5'],['G','D5 B4 G4 B4 D5 G5 D5 B4'],
-            ['D','D5 F#5 A5 F#5 D5 F#5 A5 F#5'],['C','G5 E5 C5 E5 G5 E5 C5 D5'],['G','B4 D5 G5 D5 B4 A4 G4 B4'],['D','A4 D5 F#5 D5 A4 B4 A4 G4']]].map(a=>a.map(([ch,m])=>({ch,m:m.split(' ')})));
+            ['D','D5 F#5 A5 F#5 D5 F#5 A5 F#5'],['C','G5 E5 C5 E5 G5 E5 C5 D5'],['G','B4 D5 G5 D5 B4 A4 G4 B4'],['D','A4 D5 F#5 D5 A4 B4 A4 G4']]].map(a=>a.map(([ch,m,ch2])=>({ch,ch2,m:m.split(' ')})));
 const CHORD={G:['G2','D3',['G3','B3','D4']],C:['C3','G2',['G3','C4','E4']],D:['D3','A2',['F#3','A3','D4']]};
 // One half-note per half bar for the fiddle pad and the whistle line
-const LEADS=[['B4 B4','B4 B4','B4 G4','B4 B4','C5 C5','C5 B4','B4 A4','A4 D5'],['B4 D5','D5 B4','E5 G5','D5 G5','F#5 A5','G5 E5','D5 B4','A4 D5']].map(a=>a.map(x=>x.split(' ')));
+const LEADS=[['B4 B4','G4 B4','C5 B4','A4 D5','B4 B4','G4 B4','C5 B4','D5 G4'],['B4 D5','D5 B4','E5 G5','D5 G5','F#5 A5','G5 E5','D5 B4','A4 D5']].map(a=>a.map(x=>x.split(' ')));
 const PAD={G:['B3','D4'],C:['C4','E4'],D:['A3','D4']};
 let mGain=null,mTimer=0,mStep=0,mNext=0,mOn=false,touched=false,mMode='';
 const mOut=(g,p,wet)=>{let o=g;if(p&&ac.createStereoPanner){const sp=ac.createStereoPanner();sp.pan.value=p;g.connect(sp);o=sp}o.connect(mGain);if(wet)o.connect(echo)};
@@ -989,7 +989,7 @@ function bell(f,t,v,d,p){
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+d*(m>2?.45:1));o.connect(g);mOut(g,p,true);o.start(t);o.stop(t+d+.03)}
 }
 function sleigh(t,v){for(const [dt,hp] of [[0,6500],[.028,8200]])brush(t+dt,v,.09,hp,dt?.35:-.35);thump(3300,t,v*.35,.07,'sine');thump(4100,t+.02,v*.25,.06,'sine')}
-const mel=(n,t,v,d,p)=>{if(n==='-')return;XMAS?bell(hz(n),t,v*1.1,d*2.6,p):pluck(hz(n),t,v,d,p)};
+const mel=(n,t,v,d,p)=>{if(n==='-')return;if(XMAS){bell(hz(n),t,v*.9,d*2.2,p);pluck(hz(n),t,v*.75,d,p)}else pluck(hz(n),t,v,d,p)};
 const drums=(i,t,lvl)=>{ // shuffle beat: kick on 1 and 3, brushed snare on 2 and 4, shaker on every eighth
   if(i===0||i===4)thump(110,t,.34*lvl,.12,'sine',.4);
   if(i===2||i===6){brush(t,.11*lvl,.11,1800);thump(190,t,.08*lvl,.07,'triangle',.6)}
@@ -1000,24 +1000,32 @@ function schedule(){
   if(mNext<ac.currentTime)mNext=ac.currentTime+.05;
   while(mNext<ac.currentTime+.4){
     const game=mMode==='game',lvl=game?(frenzyT>0?3:streak>=10?2:streak>=5?1:0):0;
-    const step=60/(game?(lvl===3?132:122):112)/2;
-    const bi=Math.floor(mStep/8)%8,bar=TUNES[XMAS?0:1][bi],i=mStep%8,t=mNext+(i%2?step*.1:0),ch=CHORD[bar.ch],pass=Math.floor(mStep/64)%4;
+    const step=60/(game?(lvl===3?132:122):XMAS?126:112)/2;
+    const bi=Math.floor(mStep/8)%8,bar=TUNES[XMAS?0:1][bi],i=mStep%8,t=mNext+(i%2?step*.1:0),ck=i>=4&&bar.ch2||bar.ch,ch=CHORD[ck],b2=i>=4&&bar.ch2?0:1,pass=Math.floor(mStep/64)%4;
     if(game){
       // In a run: quiet bed that grows with the streak. Silent while a pop-up has the game stopped.
       if(playing){
         drums(i,t,.75);
-        if(lvl>=1&&(i===0||i===4))thump(hz(ch[i?1:0]),t,.3,.3,'triangle');
+        if(lvl>=1&&(i===0||i===4))thump(hz(ch[i?b2:0]),t,.3,.3,'triangle');
         if(lvl>=2&&(i===2||i===6))ch[2].forEach((n,k)=>pluck(hz(n),t+k*.012,.05,.11,.3));
         if(lvl>=3)mel(bar.m[i],t,.1,.22,-.2);
         if(XMAS&&i%2===0)sleigh(t,.035);
       }
     }else{
-      mel(bar.m[i],t,.15,.26,-.15);if(XMAS&&i%2===0)sleigh(t,.05);
+      mel(bar.m[i],t,.15,.26,-.15);
+      if(XMAS){ // Christmas: full band from the first bar. Bass on every beat, chords on the off-beats, sleigh bells throughout.
+        sleigh(t,i%2?.03:.055);drums(i,t,1);
+        if(i%2===0)thump(hz(ch[i===0?0:i===4?b2:i===2?1:0]),t,.4,.22,'triangle');
+        else ch[2].forEach((n,k)=>pluck(hz(n),t+k*.01,.05,.1,.3));
+        if(pass>=1&&(i===0||i===4))pad(hz(PAD[ck][i?1:0]),t,step*4,.045);
+        if(pass>=2&&(i===0||i===4))whistle(hz(LEADS[0][bi][i?1:0]),t,step*3.6,.04);
+      }else{
       if(i===0||i===4){thump(hz(ch[i?1:0]),t,.42,.32,'triangle');if(!pass)thump(105,t,.3,.11,'sine',.45)}
       if(i===2||i===6){ch[2].forEach((n,k)=>pluck(hz(n),t+k*.012,.06,.11,.3));if(!pass)brush(t)}
       if(pass>=1)drums(i,t,1);
       if(pass>=2&&(i===0||i===4))pad(hz(PAD[bar.ch][i?1:0]),t,step*4,.05);
-      if(pass===3&&(i===0||i===4))whistle(hz(LEADS[XMAS?0:1][bi][i?1:0]),t,step*3.6,.05);
+      if(pass===3&&(i===0||i===4))whistle(hz(LEADS[1][bi][i?1:0]),t,step*3.6,.05);
+      }
     }
     mStep++;mNext+=step;
   }
