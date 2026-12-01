@@ -587,7 +587,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=85;
+const BUILD=86;
 const $=id=>document.getElementById(id);
 const app=$('app'),deck=$('deck'),stage=$('stage');
 const KI='<svg class="ki" viewBox="0 0 20 22"><path d="M10 2c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#ffcf2e" stroke="var(--ol)" stroke-width="2.5"/><ellipse cx="7.5" cy="8" rx="2.5" ry="3.5" fill="#fff" opacity=".7"/></svg>';
@@ -1693,7 +1693,9 @@ $('tabBg').onclick=()=>toTab('bg');$('tabCob').onclick=()=>toTab('cob');$('tabHu
 
 /* ---------- game ---------- */
 let score=0,shown=0,lives=3,streak=0,topStreak=0,n=0,caught={},playing=false,cur=null,next=null,timeLeft=0,timeMax=0,last=0,raf=0,fever=0,frenzyT=0;
-const FRENZY=6,REV=250,MILE=4000;
+const FRENZY=6,REV=250,REV_MAX=3,MILE=4000;
+// Revives in one run: each costs 3x the last (250, 750, 2,250). The free ad revive is only offered the first time.
+let revs=0;const revCost=()=>REV*Math.pow(3,revs);
 let rs={},inKind='b',gaState='';
 let revCd=false,revived=false,bestBeat=false,avg=25,mercy=false,revT=0,frenzies=0;
 // Adaptive pacing: a little easier below the player's usual run length, steeper past it. Always beatable.
@@ -1870,7 +1872,7 @@ function decide(keepIt,timedOut){
   track('score',score,true);
   if(!bestBeat&&S.best>=10&&score>S.best){bestBeat=true;toast(I.cup+' NEW BEST!');flash('#ffe14d');bits('s',14,['#fff','#ffe14d'],220);jingle([523,659,784,1047,1319],.12)}
   setSub();
-  if(lives<=0){if(!revived&&!chal)offerRevive();else endGame();return}
+  if(lives<=0){if(revs<REV_MAX&&!chal)offerRevive();else endGame();return}
   deal();
 }
 let wasLow=false,endRun=0;
@@ -1922,18 +1924,21 @@ addEventListener('pointerup',()=>{noScroll(app);for(const x of document.querySel
 addEventListener('resize',layout);if(self.visualViewport)visualViewport.addEventListener('resize',layout);addEventListener('pageshow',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));
 function offerRevive(){
   playing=false;$('tbar').classList.remove('low');
-  const can=cheat||S.k>=REV;
+  const cost=revCost(),can=cheat||S.k>=cost,first=revs===0;
   $('revNote').innerHTML=`Keep your ${fmt(score)} points and 1 life`;$('revHave').innerHTML=`You have ${KI} ${kf()}`;
-  $('revYes').innerHTML=`REVIVE ${KI} ${REV}`;$('revYes').classList.toggle('no',!can);
+  $('revYes').innerHTML=`REVIVE ${KI} ${fmt(cost)}`;$('revYes').classList.toggle('no',!can);
+  $('revAd').hidden=!first;document.querySelector('#revive .revor').hidden=!first;$('revNoAds').hidden=!first||!!S.noAds;
   $('revAd').innerHTML=S.noAds?'FREE REVIVE':I.play+' WATCH AD · FREE';
   logEv('revive_offer',{score:score});
   $('revive').classList.remove('wait');$('revive').hidden=false;fit1($('revive'));retrigger($('revBar'),'run');
   clearTimeout(revT);revT=setTimeout(()=>{$('revive').hidden=true;endGame()},5000);
 }
 function doRevive(cost){
-  logEv('revive',{paid:cost?1:0});
+  logEv('revive',{paid:cost?1:0,number:revs+1,cost:cost||0});
   clearTimeout(revT);$('revive').hidden=true;
-  if(cost&&!cheat){S.k-=cost;logEv('spend_virtual_currency',{virtual_currency_name:'coins',value:cost,item_name:'revive'})}save();revived=true;revN=n;lives=1;drawLives();
+  if(cost&&!cheat){S.k-=cost;logEv('spend_virtual_currency',{virtual_currency_name:'coins',value:cost,item_name:'revive'})}save();revived=true;
+  // First revive: back to the gentle opening speed. Later ones restart partway up, so buying more revives is not an endless easy ride.
+  {const p=n-revN;revN=n-Math.round(p*[0,.35,.6][Math.min(revs,2)])}revs++;lives=1;drawLives();
   flash('#8fe060');jingle([392,523,659,784]);
   // 3-2-1 before play resumes so nobody dies the instant they come back
   const run=endRun;let c=3;revCd=true;
@@ -1942,7 +1947,7 @@ function doRevive(cost){
     else{revCd=false;popText('GO!','#8fe060',true);tone(880,0,.14,'triangle');playing=true;last=performance.now();deal()}};
   stepCd();
 }
-$('revYes').onclick=()=>{if(!(cheat||S.k>=REV)){retrigger($('revYes'),'shake');tone(160,0,.2,'sawtooth',.1,.6);toast(`Need ${fmt(REV-S.k)} more ${KI}`);return}doRevive(REV)};
+$('revYes').onclick=()=>{const cost=revCost();if(!(cheat||S.k>=cost)){retrigger($('revYes'),'shake');tone(160,0,.2,'sawtooth',.1,.6);toast(`Need ${fmt(cost-S.k)} more ${KI}`);return}doRevive(cost)};
 // Mock rewarded ad: 15 s (5 s in Dev Mode), watched to the end, then the free revive. Real length is set by the ad network. Swap this for the real ad call later.
 let adT=0,lastAd=performance.now(),runAd=false;
 /* Full-screen (interstitial) ad rules: only at game over, never in the first 3 runs, at least 90 s since any ad,
@@ -1975,7 +1980,7 @@ function startGame(){
   logEv('game_start',{world:S.bg,cob:S.cob});
   rs={t0:performance.now(),pz:0,p0:0,k:0,ok:0,bad:0,slow:0,sw:0,btn:0,ms:0,why:'',cob:''};
   $('cal').hidden=true;$('settings').hidden=true;app.classList.remove('paused');
-  runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
+  runAd=false;runX=skx();xAcc=0;$('xPill').hidden=runX===1;$('xPill').innerHTML=I.cob+'<span>×'+runX+'</span>';score=shown=0;lives=3;streak=topStreak=n=0;revN=0;revs=0;endRun++;fever=frenzyT=0;caught={};gameDone=[];milestone=false;chal=chalNext;chalNext=false;tutOn=(DEV.tut||(!S.tut&&!cheat))&&!self.__corn&&!chal;DEV.tut=false;tutStep=tutMade=0;revived=bestBeat=false;clearTimeout(revT);
   const hs=S.hist||[];avg=hs.length?Math.min(60,Math.max(15,hs.reduce((a,b)=>a+b,0)/hs.length)):25;frenzies=0;mercy=hs.length>=2&&hs.slice(-2).every(x=>x<12);
   $('score').textContent=0;$('best').textContent=fmt(S.best);drawLives();setSub();
   deck.innerHTML='';next=null;cur=null;$('hint').style.opacity=1;app.classList.remove('frenzy');
@@ -1992,7 +1997,7 @@ function endGame(){
   playing=false;tutOn=false;coach();clearTimeout(nt);frenzyT=0;app.classList.remove('frenzy');$('tbar').classList.remove('low');
   const old=S.best,isBest=score>old;
   S.hist=(S.hist||[]).concat(n).slice(-8);
-  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revived?1:0,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob});
+  logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,revived:revs,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob});
   if(score>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:score});
   const earned=score;S.t.games++;track('game',1);S.k+=earned;if(isBest)S.best=score;
   const before=S.t.pts;S.t.pts+=score;
