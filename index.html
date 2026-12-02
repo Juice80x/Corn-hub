@@ -595,7 +595,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 
 <script>
 {
-const BUILD=95;
+const BUILD=96;
 // THE CHRISTMAS SWITCH. true = Christmas home page, Christmas music, and the Candy Cane cob and Christmas Eve world on sale.
 // false = the normal game. Players who bought the Christmas items keep them either way.
 // XMAS_LIVE is the switch for every player. The Dev menu has a "Christmas theme" toggle that turns it off on that one device only.
@@ -1787,9 +1787,10 @@ function tuneFor(st){
   else if(st.lives>=3&&st.n>st.avg){o.zone='ahead';o.tmul=.93;o.sneak=1.35}
   if(!st.bestBeat&&st.best>=20&&st.score<=st.best){
     const f=st.score/st.best;
-    // Governor: after 2+ records in the last 5 runs the helping hand is withdrawn; the squeeze below stays.
-    if(f>=.8&&!st.hot){o.rare=2.2;o.fever=1.5;if(!o.zone)o.zone='chase'}
-    if(f>=.9){o.tmul*=.92;o.zone='line'}
+    // From 80% of the best the timer tightens for everyone, so the finish feels close.
+    // Governor ("hot"): the helping hand is withdrawn when the last run was a strong one or a boost is armed.
+    if(f>=.8){o.tmul*=.92;o.zone='line';if(!st.hot)o.fever=1.5}
+    if(f>=.9&&!st.hot){o.rare=2.2;o.zone='chase'}
   }
   return o}
 let govHot=false;
@@ -2078,7 +2079,7 @@ function startGame(){
   bRun={};coinRun=0;lastMile=0;if(!chal&&!tutOn&&S.bst){for(const b of BOOSTS)if(S.bst[b.id])bRun[b.id]=1;S.bst={};save()}
   if(bRun.life)lives=4;
   {const x=runX*(bRun.x2?2:1);$('xPill').hidden=x===1;$('xPill').innerHTML=I.cob+'<span>×'+(+x.toFixed(1))+'</span>'}
-  govHot=(S.nb||[]).reduce((a,b)=>a+b,0)>=2;
+  govHot=!!S.gh||!!(bRun.x2||bRun.life||bRun.slow); // last run was a strong one, or this run already has a boost
   // Comeback gift, kept quiet: after two short runs in a row the Frenzy bar starts half full. No message.
   if(mercy&&!tutOn&&!chal&&!self.__flat)fever=.5;
   $('score').textContent=0;$('best').textContent=fmt(S.best);drawLives();setSub();
@@ -2095,7 +2096,7 @@ function startGame(){
 function endGame(){
   playing=false;tutOn=false;coach();clearTimeout(nt);frenzyT=0;app.classList.remove('frenzy');$('tbar').classList.remove('low');
   const old=S.best,isBest=score>old;
-  if(!chal)S.nb=(S.nb||[]).concat(isBest?1:0).slice(-5); // record history for the governor
+  if(!chal){S.gh=isBest||(old>=20&&score>=old*.9)?1:0;delete S.nb} // governor: was this run a strong one? Decides the helper for the next run
   S.hist=(S.hist||[]).concat(n).slice(-8);
   logEv('game_end',{score:score,cobs:n,new_best:isBest?1:0,chase_help:govHot?0:1,revived:revs,games:S.t.games+1,duration_s:Math.max(0,Math.round((performance.now()-rs.t0-rs.pz)/1000)),correct:rs.ok,wrong:rs.bad,too_slow:rs.slow,swipes:rs.sw,button_taps:rs.btn,avg_decision_ms:rs.k?Math.round(rs.ms/rs.k):0,end_reason:rs.why||'none',end_cob:rs.cob||'none',best_streak:topStreak,frenzies:frenzies,world:S.bg,cob_skin:S.cob,boosts:Object.keys(bRun).join('+')||'none'});
   if(coinRun>0)logEv('earn_virtual_currency',{virtual_currency_name:'coins',value:coinRun});
